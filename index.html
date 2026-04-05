@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfect Pitch Trainer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d0d1a;color:#e0e0f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding-bottom:3rem}
+h1{font-size:2rem;font-weight:700;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;padding:2rem 1rem 0.3rem}
+.subtitle{color:#555;font-size:0.85rem;text-align:center;margin-bottom:1.5rem}
+
+.modes{display:flex;gap:0.4rem;background:#13132a;border-radius:12px;padding:0.4rem;margin-bottom:1.5rem;flex-wrap:wrap;justify-content:center}
+.mode-btn{padding:0.55rem 1.2rem;border:none;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;transition:all 0.2s;background:transparent;color:#555}
+.mode-btn.active{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 2px 12px rgba(124,58,237,0.4)}
+.mode-btn:hover:not(.active){color:#ccc;background:rgba(255,255,255,0.05)}
+
+.game{width:100%;max-width:700px;padding:0 1rem;display:flex;flex-direction:column;align-items:center;gap:1.2rem}
+.desc{background:#13132a;border-radius:10px;padding:0.85rem 1.3rem;text-align:center;max-width:520px;font-size:0.82rem;color:#888;line-height:1.65;border-left:3px solid #7c3aed;width:100%}
+
+.scores{display:flex;gap:1.5rem}
+.score-card{text-align:center;background:#13132a;border-radius:10px;padding:0.65rem 1.3rem;min-width:75px}
+.score-card .val{font-size:1.7rem;font-weight:700;color:#a78bfa}
+.score-card .lbl{font-size:0.68rem;color:#555;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px}
+
+.play-wrap{display:flex;flex-direction:column;align-items:center;gap:0.5rem}
+.play-btn{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:none;border-radius:50%;width:70px;height:70px;font-size:1.7rem;cursor:pointer;transition:transform 0.1s,box-shadow 0.2s;box-shadow:0 4px 20px rgba(124,58,237,0.4);display:flex;align-items:center;justify-content:center}
+.play-btn:hover{transform:scale(1.06);box-shadow:0 6px 28px rgba(124,58,237,0.6)}
+.play-btn:active{transform:scale(0.95)}
+.play-btn.playing{animation:glow 0.9s ease-in-out infinite}
+.play-hint{font-size:0.72rem;color:#444}
+@keyframes glow{0%,100%{box-shadow:0 4px 20px rgba(124,58,237,0.4)}50%{box-shadow:0 4px 36px rgba(96,165,250,0.85)}}
+
+/* Piano keyboard */
+.keyboard-wrap{overflow-x:auto;max-width:100%;padding:0.6rem 0.5rem;background:#0a0a15;border-radius:12px;border:1px solid #1a1a30}
+.keyboard{position:relative;height:145px;user-select:none}
+.wkey{position:absolute;width:38px;height:143px;background:linear-gradient(to bottom,#f5f4f2,#e8e6e0);border:1px solid #bbb;border-radius:0 0 6px 6px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:9px;color:#555;font-weight:600;transition:background 0.08s;z-index:1}
+.wkey:hover{background:linear-gradient(to bottom,#dde8ff,#c8d8ff)}
+.wkey.sel{background:linear-gradient(to bottom,#a78bfa,#7c3aed);color:#fff;border-color:#6d28d9}
+.wkey.ok{background:linear-gradient(to bottom,#4ade80,#16a34a);color:#fff;border-color:#15803d}
+.wkey.bad{background:linear-gradient(to bottom,#f87171,#dc2626);color:#fff;border-color:#b91c1c}
+.wkey.hint{background:linear-gradient(to bottom,#fde68a,#fbbf24);border-color:#d97706}
+.bkey{position:absolute;width:24px;height:89px;background:linear-gradient(to bottom,#252535,#111120);border:1px solid #000;border-radius:0 0 5px 5px;cursor:pointer;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:7.5px;color:#777;transition:background 0.08s;top:0}
+.bkey:hover{background:linear-gradient(to bottom,#2e2e4e,#1a1a2e)}
+.bkey.sel{background:linear-gradient(to bottom,#7c3aed,#4c1d95);color:#fff}
+.bkey.ok{background:linear-gradient(to bottom,#16a34a,#064e1e);color:#fff}
+.bkey.bad{background:linear-gradient(to bottom,#dc2626,#7f1d1d);color:#fff}
+.bkey.hint{background:linear-gradient(to bottom,#d97706,#92400e);color:#fff}
+
+/* Answer area */
+.answer-area{width:100%;max-width:500px;display:flex;flex-direction:column;align-items:center;gap:0.8rem}
+.note-row{display:flex;gap:0.5rem;align-items:center}
+.note-row input{background:#13132a;border:2px solid #2a2a4a;border-radius:8px;color:#fff;font-size:1.1rem;padding:0.45rem 0.9rem;width:90px;text-align:center;outline:none;transition:border-color 0.2s;letter-spacing:0.05em}
+.note-row input:focus{border-color:#7c3aed}
+.btn{border:none;border-radius:8px;padding:0.5rem 1.3rem;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all 0.2s}
+.btn-primary{background:#7c3aed;color:#fff}.btn-primary:hover{background:#6d28d9}
+.btn-ghost{background:#1a1a30;color:#777;border:1px solid #2a2a4a}.btn-ghost:hover{color:#ccc;border-color:#444}
+.chips{display:flex;gap:0.4rem;flex-wrap:wrap;justify-content:center;min-height:34px;align-items:center}
+.chip{background:#7c3aed;color:#fff;padding:0.22rem 0.65rem;border-radius:20px;font-size:0.82rem;font-weight:600}
+
+/* Melody slots */
+.melody-slots{display:flex;gap:0.5rem}
+.mslot{width:54px;height:54px;border:2px solid #2a2a4a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.82rem;font-weight:600;color:#444;transition:all 0.2s;flex-direction:column;line-height:1.1}
+.mslot .pos{font-size:0.6rem;color:#555;margin-top:2px}
+.mslot.filled{border-color:#7c3aed;color:#fff;background:rgba(124,58,237,0.18)}
+.mslot.active{border-color:#60a5fa;animation:blink 1s ease-in-out infinite}
+@keyframes blink{0%,100%{border-color:#60a5fa;background:rgba(96,165,250,0.08)}50%{border-color:#1e3a5f;background:transparent}}
+
+/* Ghost note UI */
+.ghost-info{font-size:0.82rem;color:#888;text-align:center}
+.ghost-timer{font-size:2rem;font-weight:700;color:#f87171;min-height:2.5rem;text-align:center;font-variant-numeric:tabular-nums}
+.ghost-timer.ok-time{color:#4ade80}
+
+.feedback{font-size:1rem;font-weight:600;text-align:center;min-height:1.8rem;padding:0 1rem}
+.feedback.ok{color:#4ade80}.feedback.bad{color:#f87171}.feedback.warn{color:#fbbf24}
+.next-btn{display:none;background:transparent;color:#60a5fa;border:2px solid #60a5fa;border-radius:8px;padding:0.45rem 1.5rem;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all 0.2s}
+.next-btn:hover{background:#60a5fa;color:#0d0d1a}
+.hint-txt{font-size:0.73rem;color:#3a3a5a;text-align:center}
+</style>
+</head>
+<body>
+<h1>🎹 Perfect Pitch Trainer</h1>
+<p class="subtitle">Recognize notes without a reference pitch — train your absolute ear</p>
+
+<div class="modes">
+  <button class="mode-btn active" onclick="setMode(0)">🎵 Single Note</button>
+  <button class="mode-btn" onclick="setMode(1)">🎶 Chord</button>
+  <button class="mode-btn" onclick="setMode(2)">🎼 Melody</button>
+</div>
+
+<div class="game">
+  <div class="desc" id="desc"></div>
+
+  <div class="scores">
+    <div class="score-card"><div class="val" id="sCorrect">0</div><div class="lbl">Correct</div></div>
+    <div class="score-card"><div class="val" id="sTotal">0</div><div class="lbl">Total</div></div>
+    <div class="score-card"><div class="val" id="sStreak">0</div><div class="lbl">Streak 🔥</div></div>
+  </div>
+
+  <div class="play-wrap">
+    <button class="play-btn" id="playBtn" onclick="playChallenge()" title="Play note (Space)">▶</button>
+    <span class="play-hint">Space to replay</span>
+  </div>
+
+  <div class="keyboard-wrap">
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+
+  <div class="answer-area" id="answerArea"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="nextBtn" onclick="startNew()">Next →</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════════
+let actx;
+function ac() { return actx || (actx = new (window.AudioContext || window.webkitAudioContext)()); }
+
+function synthNote(freq, startTime, duration) {
+  const c = ac();
+  const g = c.createGain();
+  g.connect(c.destination);
+  const t = startTime ?? c.currentTime;
+  // ADSR envelope
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.38, t + 0.009);
+  g.gain.exponentialRampToValueAtTime(0.24, t + 0.13);
+  g.gain.setValueAtTime(0.24, t + duration - 0.38);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  // Harmonic series for piano-like timbre
+  [[1,'triangle',0.65],[2,'sine',0.16],[3,'sine',0.08],[4,'sine',0.04],[0.5,'sine',0.09]].forEach(([m,type,gv]) => {
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = type; o.frequency.value = freq * m; og.gain.value = gv;
+    o.connect(og); og.connect(g);
+    o.start(t); o.stop(t + duration + 0.05);
+  });
+}
+
+function playFreqs(freqs, { chord=false, melodic=false, ghostDur=null } = {}) {
+  const now = ac().currentTime;
+  if (chord) {
+    freqs.forEach(f => synthNote(f, now, 2.5));
+  } else if (melodic) {
+    freqs.forEach((f, i) => synthNote(f, now + i * 0.82, 0.72));
+  } else if (ghostDur !== null) {
+    freqs.forEach(f => synthNote(f, now, ghostDur));
+  } else {
+    synthNote(freqs[0], now, 2.1);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// NOTE DATA
+// ═══════════════════════════════════════════════
+const CHROMATIC = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const WHITES    = ['C','D','E','F','G','A','B'];
+const BLACKS    = ['C#','D#','F#','G#','A#'];
+const FLATS     = {Db:'C#',Eb:'D#',Fb:'E',Gb:'F#',Ab:'G#',Bb:'A#',Cb:'B'};
+const OCTAVES   = [3, 4]; // two octaves shown
+
+function noteFreq(note, oct) {
+  return 440 * Math.pow(2, ((oct + 1) * 12 + CHROMATIC.indexOf(note) - 69) / 12);
+}
+function nid(note, oct) { return note + '_' + oct; }
+function nidParts(id) { const i = id.lastIndexOf('_'); return [id.slice(0,i), +id.slice(i+1)]; }
+
+function allNotes() {
+  return OCTAVES.flatMap(oct => CHROMATIC.map(note => ({ note, oct, id: nid(note, oct), freq: noteFreq(note, oct) })));
+}
+function rPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randNote() { return rPick(allNotes()); }
+function randChord() {
+  const pool = [...allNotes()];
+  const n = 2 + Math.floor(Math.random() * 3); // 2–4 notes
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, n).sort((a, b) => (a.oct * 12 + CHROMATIC.indexOf(a.note)) - (b.oct * 12 + CHROMATIC.indexOf(b.note)));
+}
+function randMelody(len = 4) { return Array.from({length: len}, randNote); }
+
+function normalizeInput(raw) {
+  const s = raw.trim();
+  if (!s) return null;
+  const letter = s[0].toUpperCase();
+  if (!'ABCDEFG'.includes(letter)) return null;
+  const acc = s.slice(1).replace(/\s/g, '');
+  if (acc === '' ) return CHROMATIC.includes(letter) ? letter : null;
+  if (acc === '#') { const n = letter + '#'; return CHROMATIC.includes(n) ? n : null; }
+  if (acc.toLowerCase() === 'b' || acc === '♭') {
+    const key = letter + 'b';
+    if (FLATS[key]) return FLATS[key];
+    return CHROMATIC.includes(letter) ? letter : null;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD RENDERING
+// ═══════════════════════════════════════════════
+const WW = 38; // white key width
+// Black key left offset within one octave (left edge)
+const B_OFF = { 'C#': WW - 13, 'D#': WW*2 - 13, 'F#': WW*4 - 13, 'G#': WW*5 - 13, 'A#': WW*6 - 13 };
+
+function buildKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+  kb.style.width = (OCTAVES.length * WHITES.length * WW) + 'px';
+  OCTAVES.forEach((oct, oi) => {
+    const ox = oi * WHITES.length * WW;
+    WHITES.forEach((note, wi) => {
+      const k = document.createElement('div');
+      k.className = 'wkey'; k.dataset.id = nid(note, oct);
+      k.style.left = (ox + wi * WW) + 'px';
+      k.innerHTML = `${note}<sub style="font-size:7px;color:inherit">${oct}</sub>`;
+      k.addEventListener('click', () => onKeyClick(note, oct));
+      kb.appendChild(k);
+    });
+    BLACKS.forEach(note => {
+      const k = document.createElement('div');
+      k.className = 'bkey'; k.dataset.id = nid(note, oct);
+      k.style.left = (ox + B_OFF[note]) + 'px';
+      k.innerHTML = `${note}<sub style="font-size:6px;color:inherit">${oct}</sub>`;
+      k.addEventListener('click', () => onKeyClick(note, oct));
+      kb.appendChild(k);
+    });
+  });
+}
+
+function keyEl(id) { return document.querySelector(`[data-id="${id}"]`); }
+function setKeyClass(id, cls) {
+  const el = keyEl(id);
+  if (el) { el.classList.remove('sel','ok','bad','hint'); if (cls) el.classList.add(cls); }
+}
+function clearAllKeys() {
+  document.querySelectorAll('.wkey,.bkey').forEach(k => k.classList.remove('sel','ok','bad','hint'));
+}
+
+// ═══════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════
+let mode = 0;
+let challenge   = null;   // { notes: [{note, oct, id, freq}] }
+let selected    = new Set();
+let melodyAns   = [];
+let waiting     = false;
+let answered    = false;
+let playing     = false;
+const scores    = [{c:0,t:0,s:0},{c:0,t:0,s:0},{c:0,t:0,s:0}];
+
+// Ghost note mode state
+let ghostDuration = 0.25; // seconds
+let ghostTimerInterval = null;
+
+// ═══════════════════════════════════════════════
+// MODE DESCRIPTIONS
+// ═══════════════════════════════════════════════
+const DESCS = [
+  `<b>Single Note</b> — one note plays. Click the matching key on the piano, or type the note name (e.g. C, F#, Bb) and press Enter. No reference pitch is given. Trust your ear.`,
+  `<b>Chord</b> — 2–4 notes play simultaneously. Select every note you hear on the piano, then click Submit. Order doesn't matter. A real test of harmonic pitch recognition.`,
+  `<b>🌀 Ghost Notes</b> — the note plays for only a fraction of a second before vanishing. Identify what you heard. You can make it shorter or longer with the controls. The ultimate fleeting-pitch challenge.`
+];
+
+// ═══════════════════════════════════════════════
+// MODE SETUP
+// ═══════════════════════════════════════════════
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b, i) => b.classList.toggle('active', i === m));
+  document.getElementById('desc').innerHTML = DESCS[m];
+  updateScore();
+  buildAnswerArea();
+  startNew();
+}
+
+function buildAnswerArea() {
+  const a = document.getElementById('answerArea');
+  if (mode === 0) {
+    a.innerHTML = `
+      <div class="note-row">
+        <input id="typeIn" type="text" placeholder="F#" maxlength="3" autocomplete="off"
+          oninput="this.value=this.value.replace(/[^a-gA-G#b♭]/g,'')"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitTyped()}">
+        <button class="btn btn-primary" onclick="submitTyped()">Submit</button>
+      </div>
+      <div class="hint-txt">Or click a key above · Enter to submit · → or Enter for next</div>`;
+  } else if (mode === 1) {
+    a.innerHTML = `
+      <div class="hint-txt">Click keys to select/deselect all notes you hear:</div>
+      <div class="chips" id="chips"><span style="color:#2a2a4a;font-style:italic">nothing selected</span></div>
+      <div class="note-row">
+        <button class="btn btn-primary" onclick="checkAnswer()">Submit</button>
+        <button class="btn btn-ghost" onclick="clearSel()">Clear</button>
+      </div>
+      <div class="hint-txt">Enter to submit · → for next</div>`;
+  } else {
+    a.innerHTML = `
+      <div class="ghost-info">Note duration: <b id="ghostDurLabel">${ghostDuration.toFixed(2)}s</b></div>
+      <div style="display:flex;gap:0.5rem;align-items:center">
+        <button class="btn btn-ghost" onclick="adjustGhost(-0.05)">Shorter ←</button>
+        <button class="btn btn-ghost" onclick="adjustGhost(+0.05)">→ Longer</button>
+      </div>
+      <div class="ghost-info" style="color:#555">The note disappears — then you answer:</div>
+      <div class="note-row">
+        <input id="typeIn" type="text" placeholder="F#" maxlength="3" autocomplete="off"
+          oninput="this.value=this.value.replace(/[^a-gA-G#b♭]/g,'')"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitTyped()}">
+        <button class="btn btn-primary" onclick="submitTyped()">Submit</button>
+      </div>
+      <div class="hint-txt">Or click a piano key · Space to replay · Enter to submit</div>`;
+  }
+}
+
+function adjustGhost(delta) {
+  ghostDuration = Math.max(0.05, Math.min(2.0, ghostDuration + delta));
+  const el = document.getElementById('ghostDurLabel');
+  if (el) el.textContent = ghostDuration.toFixed(2) + 's';
+}
+
+// ═══════════════════════════════════════════════
+// KEY CLICK HANDLER
+// ═══════════════════════════════════════════════
+function onKeyClick(note, oct) {
+  if (!waiting) return;
+  const id = nid(note, oct);
+
+  if (mode === 0 || mode === 2) {
+    // single note / ghost: click = immediate answer
+    clearAllKeys(); setKeyClass(id, 'sel');
+    selected.clear(); selected.add(id);
+    checkAnswer();
+  } else if (mode === 1) {
+    if (selected.has(id)) { selected.delete(id); setKeyClass(id, null); }
+    else { selected.add(id); setKeyClass(id, 'sel'); }
+    renderChips();
+  }
+}
+
+function clearSel() { selected.clear(); clearAllKeys(); renderChips(); }
+
+function renderChips() {
+  const el = document.getElementById('chips');
+  if (!el) return;
+  if (!selected.size) { el.innerHTML = '<span style="color:#2a2a4a;font-style:italic">nothing selected</span>'; return; }
+  const sorted = [...selected]
+    .map(id => { const [n,o] = nidParts(id); return {n, o}; })
+    .sort((a,b) => a.o*12 + CHROMATIC.indexOf(a.n) - (b.o*12 + CHROMATIC.indexOf(b.n)));
+  el.innerHTML = sorted.map(({n,o}) => `<span class="chip">${n}<sub>${o}</sub></span>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// GAME FLOW
+// ═══════════════════════════════════════════════
+function startNew() {
+  waiting = false; answered = false; playing = false;
+  selected.clear(); melodyAns = [];
+  clearAllKeys();
+  setFeedback('', '');
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('playBtn').classList.remove('playing');
+  document.getElementById('playBtn').innerHTML = '▶';
+
+  if (mode === 0) challenge = { notes: [randNote()] };
+  else if (mode === 1) challenge = { notes: randChord() };
+  else challenge = { notes: [randNote()] }; // ghost: single note
+
+  if (mode === 1) renderChips();
+  playChallenge();
+}
+
+function playChallenge() {
+  if (playing) return;
+  if (!challenge) return;
+  if (answered) return; // don't re-enable answering after submission
+  playing = true;
+  waiting = true;
+
+  const btn = document.getElementById('playBtn');
+  btn.classList.add('playing'); btn.innerHTML = '♪';
+
+  const freqs = challenge.notes.map(n => n.freq);
+
+  if (mode === 1) {
+    playFreqs(freqs, { chord: true });
+    setTimeout(() => endPlay(), 2700);
+  } else if (mode === 2) {
+    playFreqs(freqs, { ghostDur: ghostDuration });
+    setTimeout(() => endPlay(), Math.max(ghostDuration * 1000 + 200, 400));
+  } else {
+    playFreqs(freqs);
+    setTimeout(() => endPlay(), 2300);
+  }
+}
+
+function endPlay() {
+  playing = false;
+  const btn = document.getElementById('playBtn');
+  btn.classList.remove('playing'); btn.innerHTML = '▶';
+}
+
+// ═══════════════════════════════════════════════
+// ANSWER CHECKING
+// ═══════════════════════════════════════════════
+function submitTyped() {
+  if (!waiting || mode === 1) return;
+  const input = document.getElementById('typeIn');
+  if (!input) return;
+  const noteName = normalizeInput(input.value);
+  if (!noteName) { setFeedback('warn', 'Not a valid note. Try: C, D, F#, Bb…'); return; }
+  // Inject into selected as if the user clicked the key matching this octave
+  const matchNote = challenge.notes[0];
+  selected.clear();
+  selected.add(nid(noteName, matchNote.oct)); // use same oct for color highlighting
+  checkAnswer(noteName);
+}
+
+function checkAnswer(typedNoteName = null) {
+  if (!waiting) return;
+  waiting = false; answered = true;
+  const sc = scores[mode];
+  sc.t++;
+
+  let ok = false, msg = '';
+
+  if (mode === 0 || mode === 2) {
+    const ans = challenge.notes[0];
+    let guess = typedNoteName;
+    if (!guess && selected.size > 0) guess = nidParts([...selected][0])[0];
+    ok = guess === ans.note;
+    msg = ok ? `✓ Correct! It was ${ans.note}${ans.oct}` : `✗ It was ${ans.note}${ans.oct}`;
+    clearAllKeys();
+    setKeyClass(ans.id, 'hint');
+    if (selected.size > 0) {
+      const gid = [...selected][0];
+      setKeyClass(gid, gid === ans.id ? 'ok' : 'bad');
+    }
+  } else if (mode === 1) {
+    const correctNames = new Set(challenge.notes.map(n => n.note));
+    const guessedNames = new Set([...selected].map(id => nidParts(id)[0]));
+    const missed = [...correctNames].filter(n => !guessedNames.has(n));
+    const extra  = [...guessedNames].filter(n => !correctNames.has(n));
+    ok = !missed.length && !extra.length;
+    const chordStr = challenge.notes.map(n => n.note).join(', ');
+    if (ok) msg = `✓ Correct! Chord: ${chordStr}`;
+    else if (missed.length && extra.length) msg = `✗ Missed: ${missed.join(', ')} · Extra: ${extra.join(', ')} · Was: ${chordStr}`;
+    else if (missed.length) msg = `✗ Missed: ${missed.join(', ')} · Was: ${chordStr}`;
+    else msg = `✗ Extra notes: ${extra.join(', ')} · Was: ${chordStr}`;
+    clearAllKeys();
+    challenge.notes.forEach(n => setKeyClass(n.id, 'hint'));
+    [...selected].forEach(id => {
+      const [n] = nidParts(id);
+      setKeyClass(id, correctNames.has(n) ? 'ok' : 'bad');
+    });
+  }
+
+  if (ok) { sc.c++; sc.s++; } else sc.s = 0;
+  setFeedback(ok ? 'ok' : 'bad', msg);
+  updateScore();
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function setFeedback(cls, msg) {
+  const el = document.getElementById('feedback');
+  el.textContent = msg; el.className = 'feedback' + (cls ? ' ' + cls : '');
+}
+
+function updateScore() {
+  const s = scores[mode];
+  document.getElementById('sCorrect').textContent = s.c;
+  document.getElementById('sTotal').textContent = s.t;
+  document.getElementById('sStreak').textContent = s.s;
+}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  const inInput = document.activeElement.tagName === 'INPUT';
+  if (e.key === ' ' && !inInput) {
+    e.preventDefault();
+    if (!answered) playChallenge();
+  }
+  if ((e.key === 'Enter' || e.key === 'ArrowRight') && !inInput) {
+    e.preventDefault();
+    if (answered) startNew();
+    else if (mode === 1) checkAnswer();
+  }
+});
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+buildKeyboard();
+setMode(0);
+</script>
+</body>
+</html>
